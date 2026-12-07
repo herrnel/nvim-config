@@ -53,6 +53,18 @@ local on_attach = function(client, bufnr)
   print(string.format("LSP server '%s' attached to this buffer", client.name))
 end
 
+-- Use LspAttach so Rust Analyzer can keep its own on_attach callback.
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('RustInlayHints', { clear = true }),
+  desc = 'Enable Rust inlay hints',
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if client and client.name == 'rust_analyzer' and client:supports_method('textDocument/inlayHint', event.buf) then
+      vim.lsp.inlay_hint.enable(true, { bufnr = event.buf })
+    end
+  end,
+})
+
 -- Per-server overrides
 local server_configs = {
   lua_ls = {
