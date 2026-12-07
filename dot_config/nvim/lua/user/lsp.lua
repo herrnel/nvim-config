@@ -67,6 +67,24 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
 -- Per-server overrides
 local server_configs = {
+  rust_analyzer = {
+    capabilities = { experimental = { serverStatusNotification = true } },
+    handlers = {
+      ['experimental/serverStatus'] = function(err, status, ctx)
+        if err or not status or not status.quiescent then return end
+        local client = vim.lsp.get_client_by_id(ctx.client_id)
+        if not client then return end
+
+        -- The first request can return no hints before the workspace is ready.
+        for bufnr in pairs(client.attached_buffers) do
+          local filter = { bufnr = bufnr }
+          if vim.lsp.inlay_hint.is_enabled(filter) and #vim.lsp.inlay_hint.get(filter) == 0 then
+            vim.lsp.inlay_hint.enable(true, filter)
+          end
+        end
+      end,
+    },
+  },
   lua_ls = {
     settings = {
       Lua = {
